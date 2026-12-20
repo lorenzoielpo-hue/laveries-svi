@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assistance Laveries</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/form.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Assistance Laveries</h1>
+    <p>Signalez une panne ou demandez un remboursement. Les champs marqués d’un * sont obligatoires.</p>
+    <p class="emergency"><strong>Urgence sécurité :</strong> en cas de danger immédiat, éloignez-vous et contactez les secours. Vous pouvez aussi rappeler l’assistance et taper 3.</p>
+    <form id="request-form" action="/requests" method="post" enctype="multipart/form-data">
+      <label for="location">Laverie (ville et rue) *</label>
+      <input id="location" name="location" maxlength="200" required>
+      <label for="machine">Numéro de machine *</label>
+      <input id="machine" name="machine" maxlength="100" required>
+      <label for="contact">Téléphone ou adresse e-mail pour vous répondre *</label>
+      <input id="contact" name="contact" maxlength="200" autocomplete="tel" required>
+      <label for="description">Que s’est-il passé ? *</label>
+      <textarea id="description" name="description" maxlength="2000" rows="4" required></textarea>
+      <label for="amount">Montant du paiement (€)</label>
+      <input id="amount" name="amount" maxlength="30" inputmode="decimal">
+      <label for="payment_time">Date et heure du paiement</label>
+      <input id="payment_time" name="payment_time" type="datetime-local">
+      <label for="proof">Justificatif (photo, capture ou PDF, 5 Mo maximum)</label>
+      <input id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <p>Ces informations seront utilisées pour traiter votre demande.</p>
+      <button type="submit">Envoyer ma demande</button>
+      <p id="result" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+</body>
+</html>
