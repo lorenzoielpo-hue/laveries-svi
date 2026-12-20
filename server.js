@@ -71,10 +71,10 @@ function createApp(config = process.env, overrides = {}) {
   }
 
   function validateTwilio(req, res, next) {
-    if (config.TWILIO_VALIDATE_SIGNATURE !== 'true') return next();
+    if (config.TWILIO_VALIDATE_SIGNATURE === 'false') return next();
     if (!config.TWILIO_AUTH_TOKEN || !config.PUBLIC_BASE_URL) return res.sendStatus(503);
     const url = `${config.PUBLIC_BASE_URL.replace(/\/$/, '')}${req.originalUrl}`;
-    if (!twilio.validateRequest(config.TWILIO_AUTH_TOKEN, req.get('X-Twilio-Signature') || '', url, req.body)) {
+    if (!twilio.validateRequest(config.TWILIO_AUTH_TOKEN, req.get('X-Twilio-Signature') || '', url, req.body || {})) {
       return res.sendStatus(403);
     }
     next();
@@ -132,9 +132,13 @@ function createApp(config = process.env, overrides = {}) {
         record(response);
       }
     } else if (digit === '3') {
-      if (logEvent(`emergency:${req.body.CallSid || randomUUID()}`, 'urgence', {})) {
-        void notify('urgence', { id: req.body.CallSid || 'appel' });
+      let shouldNotify = true;
+      try {
+        shouldNotify = logEvent(`emergency:${req.body.CallSid || randomUUID()}`, 'urgence', {});
+      } catch {
+        console.error('Échec de la journalisation de l’urgence.');
       }
+      if (shouldNotify) void notify('urgence', { id: req.body.CallSid || 'appel' }).catch(() => console.error('Échec de notification de l’urgence.'));
       response.say(voice, 'Nous vous mettons en relation avec l’astreinte technique. Merci de préciser immédiatement le nom de la laverie et la nature de l’urgence.');
       if (config.ON_CALL_PHONE_NUMBER) response.dial(config.ON_CALL_PHONE_NUMBER);
       else {
@@ -171,8 +175,9 @@ function createApp(config = process.env, overrides = {}) {
   app.post('/requests', upload.single('proof'), async (req, res) => {
     const { location, machine, contact, description, amount = '', payment_time = '' } = req.body;
     const valid = [location, machine, contact, description].every((v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000)
-      && typeof amount === 'string' && amount.length <= 30
-      && typeof payment_time === 'string' && payment_time.length <= 50;
+      && (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim()) || /^\+?[\d ()-]{6,25}$/.test(contact.trim()))
+      && typeof amount === 'string' && (amount === '' || /^\d{1,7}([.,]\d{1,2})?$/.test(amount.trim()))
+      && typeof payment_time === 'string' && (payment_time === '' || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(payment_time));
     if (!valid) return res.status(400).json({ error: 'Veuillez remplir les champs obligatoires.' });
     let extension;
     if (req.file) {

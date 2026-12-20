@@ -22,7 +22,7 @@
       <label for="description">Que s’est-il passé ? *</label>
       <textarea id="description" name="description" maxlength="2000" rows="4" required></textarea>
       <label for="amount">Montant du paiement (€)</label>
-      <input id="amount" name="amount" maxlength="30" inputmode="decimal">
+      <input id="amount" name="amount" maxlength="10" inputmode="decimal" pattern="[0-9]{1,7}([.,][0-9]{1,2})?">
       <label for="payment_time">Date et heure du paiement</label>
       <input id="payment_time" name="payment_time" type="datetime-local">
       <label for="proof">Justificatif (photo, capture ou PDF, 5 Mo maximum)</label>
