@@ -1,0 +1,20 @@
+{
+  "name": "laveries-svi",
+  "version": "1.0.0",
+  "description": "SVI et formulaire d'assistance pour laveries",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "twilio": "^6.4.1"
+  }
+}
