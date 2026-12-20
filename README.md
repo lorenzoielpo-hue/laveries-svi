@@ -14,6 +14,8 @@ La validation des signatures Twilio est activée par défaut. `TWILIO_VALIDATE_S
 
 Sur Render, Railway ou Fly.io, utiliser `npm ci` puis `npm start`, configurer les variables d'environnement sur la plateforme et monter un **volume persistant** sur `DATA_DIR`. Le système de fichiers éphémère ne conserve pas les dossiers après redéploiement. Utiliser une seule instance et sauvegarder le répertoire complet, SQLite et justificatifs compris.
 
+Le formulaire limite les envois à 20 par adresse IP et par tranche de 15 minutes, en mémoire. Derrière un proxy de confiance, renseigner `TRUST_PROXY_HOPS` avec le nombre exact de proxies maîtrisés (1 à 5) après vérification de la configuration de l'hébergeur ; sinon toutes les requêtes peuvent partager la même limite. Une valeur incorrecte peut permettre de contourner cette protection.
+
 ## Fonctionnement
 
 * 1 et 2 envoient le même SMS ; 2 propose aussi un message vocal de 60 secondes. Si le SMS échoue, l'appelant peut laisser un message.

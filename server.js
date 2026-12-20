@@ -1,6 +1,7 @@
 require('dotenv').config({ quiet: true });
 
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const multer = require('multer');
 const twilio = require('twilio');
 const { DatabaseSync } = require('node:sqlite');
@@ -38,6 +39,9 @@ function createApp(config = process.env, overrides = {}) {
     ? twilio(config.TWILIO_ACCOUNT_SID, config.TWILIO_AUTH_TOKEN) : null);
   const app = express();
   app.disable('x-powered-by');
+  if (config.TRUST_PROXY_HOPS && /^[1-5]$/.test(config.TRUST_PROXY_HOPS)) {
+    app.set('trust proxy', Number(config.TRUST_PROXY_HOPS));
+  }
   app.use(express.urlencoded({ extended: false, limit: '16kb' }));
   app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
 
@@ -172,10 +176,17 @@ function createApp(config = process.env, overrides = {}) {
   });
 
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 6, fieldSize: 4096 } });
-  app.post('/requests', upload.single('proof'), async (req, res) => {
+  const formLimit = rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false,
+    message: { error: 'Trop de demandes. Veuillez réessayer plus tard.' },
+  });
+  app.post('/requests', formLimit, upload.single('proof'), async (req, res) => {
     const { location, machine, contact, description, amount = '', payment_time = '' } = req.body;
+    const emailParts = typeof contact === 'string' ? contact.trim().split('@') : [];
+    const validEmail = emailParts.length === 2 && emailParts.every((part) => /^[^\s@]+$/.test(part))
+      && emailParts[1].includes('.');
     const valid = [location, machine, contact, description].every((v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000)
-      && (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim()) || /^\+?[\d ()-]{6,25}$/.test(contact.trim()))
+      && (validEmail || /^\+?[\d ()-]{6,25}$/.test(contact.trim()))
       && typeof amount === 'string' && (amount === '' || /^\d{1,7}([.,]\d{1,2})?$/.test(amount.trim()))
       && typeof payment_time === 'string' && (payment_time === '' || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(payment_time));
     if (!valid) return res.status(400).json({ error: 'Veuillez remplir les champs obligatoires.' });

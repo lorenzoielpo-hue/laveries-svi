@@ -91,3 +91,11 @@ test('validation de signature Twilio avec URL et paramètres exacts', async () =
   assert.equal((await postVoice(route, fields, { 'x-twilio-signature': signature })).status, 200);
   config.TWILIO_VALIDATE_SIGNATURE = 'false';
 });
+
+test('limitation des soumissions du formulaire', async () => {
+  let response;
+  for (let i = 0; i < 21; i++) {
+    response = await fetch(base + '/requests', { method: 'POST', body: new FormData() });
+  }
+  assert.equal(response.status, 429);
+});
